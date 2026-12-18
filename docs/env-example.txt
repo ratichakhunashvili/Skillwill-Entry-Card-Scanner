@@ -1,0 +1,7 @@
+# Example settings. Copy this file to .env.local in the project folder and fill in the two values.
+# Neither value is a secret, but .env.local is ignored by git and must not be committed.
+# Leave both empty to use the clearly labelled test save (nothing is written to Google).
+VITE_GOOGLE_CLIENT_ID=
+VITE_APPS_SCRIPT_DEPLOYMENT_ID=
+# Optional: a logo file placed in public/, for example logo.png
+VITE_LOGO_URL=

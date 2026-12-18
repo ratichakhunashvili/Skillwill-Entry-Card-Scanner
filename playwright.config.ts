@@ -1,6 +1,14 @@
 import { defineConfig } from '@playwright/test';
 
-const server = (mode: string, port: number) => ({
+/** Settings for the two test builds. Shell values beat any .env file, so a real .env.local never reaches a test. */
+const simulated = { VITE_ENABLE_SIM: 'true', VITE_GOOGLE_CLIENT_ID: '', VITE_APPS_SCRIPT_DEPLOYMENT_ID: '', VITE_LOGO_URL: '' };
+const google = {
+  VITE_ENABLE_SIM: '', VITE_LOGO_URL: '',
+  VITE_GOOGLE_CLIENT_ID: 'test-client.apps.googleusercontent.com', VITE_APPS_SCRIPT_DEPLOYMENT_ID: 'test-deployment',
+};
+
+const server = (mode: string, port: number, env: Record<string, string>) => ({
+  env,
   command: `npx vite build --mode ${mode} --outDir dist-${mode} && npx vite preview --mode ${mode} --outDir dist-${mode} --port ${port}`,
   url: `http://localhost:${port}`,
   reuseExistingServer: false,
@@ -24,5 +32,5 @@ export default defineConfig({
     // Edge is the other station browser: the workflow checks run there too.
     { name: 'edge', use: { channel: 'msedge' }, testMatch: /(flow|camera|privacy|placement|google)\.spec\.ts/ },
   ],
-  webServer: [server('e2e', 4174), server('e2egoogle', 4175)],
+  webServer: [server('e2e', 4174, simulated), server('e2egoogle', 4175, google)],
 });

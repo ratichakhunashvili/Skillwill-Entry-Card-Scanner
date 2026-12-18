@@ -61,7 +61,7 @@ organisation is not enough.
 
 ## 4. Connect the app
 
-In the project folder, copy `.env.example` to `.env.local` and fill in:
+In the project folder, copy `docs\env-example.txt` to `.env.local` (PowerShell: `Copy-Item docs\env-example.txt .env.local`) and fill in:
 
 ```
 VITE_GOOGLE_CLIENT_ID=<client ID from step 2>
