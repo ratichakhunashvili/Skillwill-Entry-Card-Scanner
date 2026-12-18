@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ka">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Skillwill College · ბარათების სკანერი</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img id="logo" alt="" hidden />
+        <span class="wordmark">Skillwill College</span>
+        <span class="product">ბარათების სკანერი</span>
+      </div>
+      <div class="stats" aria-live="off">
+        <span>შენახული <b id="statRegistered">0</b></span>
+        <span>დუბლიკატი <b id="statDuplicates">0</b></span>
+        <span>ხელახლა გადაღება <b id="statRetries">0</b></span>
+        <span>საშ. დრო <b id="statAverage">—</b></span>
+      </div>
+      <div class="top-actions">
+        <span id="ocrStatus" class="muted"></span>
+        <button id="stationButton" type="button" class="quiet">სადგურის ტესტი</button>
+        <button id="muteButton" type="button" class="quiet" aria-pressed="false">ხმის გამორთვა</button>
+        <button id="authButton" type="button" class="quiet" hidden>შესვლა Google-ით</button>
+      </div>
+    </header>
+    <div id="modeBanner" class="banner" hidden></div>
+
+    <main class="layout">
+      <section class="camera" aria-label="კამერა">
+        <div class="toolbar">
+          <button id="cameraButton" type="button" class="primary">კამერის ჩართვა</button>
+          <label class="inline">
+            <span class="visually-hidden">კამერის არჩევა</span>
+            <select id="cameraSelect"><option value="">კამერის არჩევა</option></select>
+          </label>
+          <button id="refreshButton" type="button">სიის განახლება</button>
+          <label class="inline">
+            <span class="visually-hidden">გარჩევადობა</span>
+            <select id="resolutionSelect" title="გარჩევადობა">
+              <option value="auto">ავტომატური</option>
+              <option value="720p">720p</option>
+              <option value="1080p">1080p</option>
+              <option value="4k">4K</option>
+            </select>
+          </label>
+          <button id="rotateButton" type="button" title="90°-ით მობრუნება">↻ 90°</button>
+        </div>
+
+        <div id="stage" class="stage" tabindex="0" role="application"
+             aria-label="კამერის ხედი. გადასაღებად დააჭირეთ Space ღილაკს.">
+          <video id="video" playsinline muted autoplay></video>
+          <div id="guide" class="guide" hidden></div>
+          <div id="stageMessage" class="stage-message"></div>
+          <div id="quality" class="quality" role="status" hidden></div>
+          <div id="holdBar" class="hold" hidden><span></span></div>
+        </div>
+        <div id="cameraStatus" class="camera-status"></div>
+
+        <div class="controls">
+          <button id="captureButton" type="button" class="primary big">წინა მხარის გადაღება</button>
+          <label class="check"><input id="autoToggle" type="checkbox" checked /> ავტომატური გადაღება</label>
+          <label class="check" title="ნომრები რომ ემთხვევა და სახელი და პროგრამა არ საჭიროებს შემოწმებას, ჩანაწერი თავისით შეინახება"><input id="autoSaveToggle" type="checkbox" checked /> ავტომატური შენახვა</label>
+          <label class="inline zoom">გადიდება <input id="zoomRange" type="range" min="1" max="4" step="0.1" value="1" /></label>
+          <button id="calibrateButton" type="button" aria-expanded="false">ჩარჩოს მორგება</button>
+        </div>
+
+        <div id="calibration" class="calibration" hidden>
+          <div class="row">
+            <button id="calFront" type="button">წინა მხარე</button>
+            <button id="calBack" type="button">უკანა მხარე</button>
+            <button id="calResetSide" type="button">საწყისი ჩარჩო</button>
+            <button id="calSharpness" type="button">სიმკვეთრის ზღვრის აღება</button>
+            <button id="calReset" type="button" class="danger">კალიბრაციის წაშლა</button>
+            <button id="calDone" type="button" class="primary">მზადაა</button>
+          </div>
+          <div id="calReadout" class="muted"></div>
+          <div id="deviceControls" class="row"></div>
+        </div>
+      </section>
+
+      <section class="record" aria-label="სტუდენტის ჩანაწერი">
+        <ol class="steps">
+          <li id="stepFront">წინა მხარე</li>
+          <li id="stepBack">უკანა მხარე</li>
+          <li id="stepReview">შემოწმება</li>
+        </ol>
+        <p id="instruction" class="instruction" role="status"></p>
+
+        <div class="fields">
+          <label class="field" id="fieldName">
+            <span>სახელი და გვარი <em></em></span>
+            <input id="nameInput" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field" id="fieldProgram">
+            <span>პროგრამა <em></em></span>
+            <input id="programInput" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+
+          <fieldset class="codes">
+            <legend>ბარათის ორივე ნომერი (ორივე ინახება)</legend>
+            <div class="code-row" id="fieldLeft">
+              <span class="pick">მარცხენა ნომერი <em></em></span>
+              <input id="leftInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="მარცხენა ნომერი" />
+              <button id="leftAlt" type="button" class="alt" hidden></button>
+            </div>
+            <div class="code-row" id="fieldRight">
+              <span class="pick">მარჯვენა კოდი <em></em></span>
+              <input id="rightInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="მარჯვენა კოდი" />
+              <button id="rightAlt" type="button" class="alt" hidden></button>
+            </div>
+          </fieldset>
+          <p id="consistency" class="consistency" hidden></p>
+          <p id="pairing" class="warning" hidden></p>
+        </div>
+
+        <div class="dock">
+          <div id="notice" class="notice" role="alert" hidden></div>
+          <dl class="summary">
+            <div><dt>სახელი და გვარი</dt><dd id="sumName">—</dd></div>
+            <div><dt>პროგრამა</dt><dd id="sumProgram">—</dd></div>
+            <div><dt>მარცხენა ნომერი</dt><dd id="sumLeft" class="code">—</dd></div>
+            <div><dt>მარჯვენა კოდი</dt><dd id="sumRight" class="code">—</dd></div>
+          </dl>
+          <div class="actions">
+            <button id="saveButton" type="button" class="primary big" disabled>შენახვა</button>
+            <button id="restartButton" type="button" class="outline big">თავიდან დაწყება</button>
+          </div>
+          <div class="actions secondary">
+            <button id="retakeFront" type="button" title="წინა მხარის ხელახლა გადაღება">ხელახლა: წინა</button>
+            <button id="retakeBack" type="button" title="უკანა მხარის ხელახლა გადაღება">ხელახლა: უკანა</button>
+            <button id="manualButton" type="button">ხელით შეყვანა</button>
+            <button id="cancelButton" type="button">გაუქმება</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="stationDialog">
+      <h2>სადგურის ტესტი</h2>
+      <p class="muted">ინახება მხოლოდ რაოდენობები. სტუდენტის მონაცემები არ რჩება.</p>
+      <pre id="stationText"></pre>
+      <div class="row">
+        <button id="stationReset" type="button">თავიდან დათვლა</button>
+        <button id="stationClose" type="button" class="primary">დახურვა</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
