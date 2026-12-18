@@ -1,10 +1,9 @@
+# Every .env file stays out of version control
+.env*
 node_modules/
 dist/
 public/ocr/
 test-results/
 playwright-report/
-.env
-.env.local
-.env.*.local
 dist-e2e/
 dist-e2egoogle/
