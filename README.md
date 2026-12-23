@@ -1,5 +1,7 @@
 # Skillwill College card scanner
 
+**Live: <https://skillwill-card-scanner.vercel.app>**
+
 Scan the front and back of a student card, check four fields (name, program and both numbers), save one row to a private Google Sheet.
 Reading happens on this computer. No photo is stored or uploaded.
 
