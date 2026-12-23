@@ -60,6 +60,9 @@ Calibration is remembered on this computer. „კალიბრაციის
 1. Put the front anywhere in the picture, roughly upright, and hold it still: the app captures it by
    itself. A slight tilt is fine; an upside-down card is refused.
 2. Turn the card over, numbers at the bottom, and hold still again.
+   If another front appears first (the next student's, even laid straight on top), the record starts
+   again with that one. A back carries no name, so **show each student's front before their back**:
+   a different student's back shown straight away cannot be detected.
 3. Check name, program and both numbers. Fields marked „შეამოწმეთ“ need a look at the card.
    Both numbers are always saved: „მარცხენა ნომერი“ and „მარჯვენა კოდი“. Type a missing one from the card.
 4. Press „შენახვა“ (Enter while the button is selected), or let it save itself (below).
@@ -69,7 +72,8 @@ Calibration is remembered on this computer. „კალიბრაციის
 program are filled and **not marked** „შეამოწმეთ“, and you are signed in. Otherwise it waits for you:
 numbers that disagree are never saved by themselves, and stay that way until you fix them. Fixing a
 number so that they agree saves it, about a second after you stop typing. Untick the box to always
-press „შენახვა“ yourself. Pressing „შენახვა“ still works when the numbers disagree; check the card first.
+press „შენახვა“ yourself. Nothing is saved by itself while the
+name or program field is selected. Pressing „შენახვა“ still works when the numbers disagree; check the card first.
 
 „ძალიან ბნელია“ means the picture is dim: it is still read, but add light or raise the camera's
 exposure until the message goes away.
@@ -116,12 +120,21 @@ better" with 95% confidence. Always look at the code before saving.
 
 - Pictures, readings and typed text stay in memory and are dropped after saving or cancelling.
 - The only thing written to disk is the camera setup (input, resolution, rotation, frames, zoom, focus).
-- Only the four reviewed fields are sent, only to your own Google script, only when you press save.
+- Only the four fields are sent, only to your own Google script, only when a record is saved (by the
+  button, or by automatic saving).
 - The camera stops when you turn it off, leave the page or hide the tab.
 
 ## Google Sheets and hosting
 
 See [docs/google-setup.md](docs/google-setup.md).
+
+### Vercel
+
+[vercel.json](vercel.json) builds the app and sends the same security headers. The Vercel project
+needs `VITE_GOOGLE_CLIENT_ID` and `VITE_APPS_SCRIPT_DEPLOYMENT_ID` as Production environment
+variables, and its address must be listed under *Authorised JavaScript origins* for the Google
+client, or sign-in is refused. Pushes to `main` deploy by themselves. Without the two variables
+(preview deployments, for example) the site runs in mock mode.
 
 ## Tests
 
@@ -143,4 +156,5 @@ installed Chrome through simulated cameras with real text recognition, and fake 
 | `apps-script` | the Google Apps Script and its manifest |
 | `tests` | unit and browser tests |
 
-`public/_headers` and `security-headers.json` hold the same security headers; change both together.
+`public/_headers`, `vercel.json` and `security-headers.json` hold the same security headers; change all
+three together.

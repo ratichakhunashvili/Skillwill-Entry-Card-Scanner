@@ -1,5 +1,5 @@
 /** Live frame checks. Inputs are small copies of the guide area and its text windows. */
-import { percentile, redFraction, toGray, type Gray, type Rgba, profile, inkThreshold } from './image';
+import { brighten, percentile, redFraction, toGray, type Gray, type Rgba, profile, inkThreshold } from './image';
 import type { Side } from './geometry';
 
 export type Problem = 'noCard' | 'upsideDown' | 'wrongSide' | 'motion' | 'glare' | 'blur' | 'clipped';
@@ -107,6 +107,38 @@ export function changedShare(a: Gray, b: Gray, step = 30): number {
   let n = 0;
   for (let i = 0; i < a.data.length; i++) if (Math.abs(a.data[i]! - b.data[i]!) > step) n++;
   return n / a.data.length;
+}
+
+/**
+ * A straightened front at half size, which forgives a pixel of misplacement. It is given the
+ * 150 by 240 copy the live checks already cut out, so comparing costs no extra camera grab.
+ */
+export function faceOf(card: Rgba): Gray {
+  const gray = toGray(brighten(card));
+  const width = gray.width >> 1;
+  const height = gray.height >> 1;
+  const data = new Uint8ClampedArray(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = 2 * y * gray.width + 2 * x;
+      data[y * width + x] = (gray.data[i]! + gray.data[i + 1]! + gray.data[i + gray.width]! + gray.data[i + gray.width + 1]!) / 4;
+    }
+  }
+  return { data, width, height };
+}
+
+/**
+ * Whether two straightened fronts carry different print where the name and programme are.
+ * In the simulator the same card moved, tilted, dimmed or blurred differs by under 3.5% of
+ * those pixels, and another student's card by over 5%.
+ */
+export function differentFace(a: Gray, b: Gray): boolean {
+  if (a.data.length !== b.data.length) return false;
+  const from = Math.floor(a.height * 0.33) * a.width;
+  const to = Math.floor(a.height * 0.75) * a.width;
+  let n = 0;
+  for (let i = from; i < to; i++) if (Math.abs(a.data[i]! - b.data[i]!) > 50) n++;
+  return n / (to - from) > 0.045;
 }
 
 /**

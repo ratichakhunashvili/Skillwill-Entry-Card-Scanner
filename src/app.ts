@@ -23,8 +23,8 @@ import { brighten, percentile, subImage, toGray, type Gray, type Rgba } from './
 import type { Placement } from './vision/locate';
 import { defaultWindows, type Windows } from './vision/layout';
 import {
-  changedShare, classifySide, DEFAULT_THRESHOLDS, frameDifference, glareShare, inkTouchesEdge, isUpsideDown,
-  sharpness, type Problem,
+  changedShare, classifySide, DEFAULT_THRESHOLDS, differentFace, faceOf, frameDifference, glareShare,
+  inkTouchesEdge, isUpsideDown, sharpness, type Problem,
 } from './vision/quality';
 
 const ANALYSE_MS = 120;
@@ -32,6 +32,10 @@ const ANALYSE_MS = 120;
 const GLARE_CHECK = 0.02;
 /** Paper dimmer than this is readable, but staff should add light. */
 const DIM_PAPER = 150;
+/** How many still looks in a row make a front that came back a new record. */
+const NEW_FRONT_TICKS = 3;
+/** The size the live checks cut a front out at. */
+const FRONT_LOOK = { width: 150, height: 240 };
 const WHOLE = { x: 0, y: 0, w: 1, h: 1 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -68,6 +72,9 @@ export class App {
   private dim = false;
   private capturedScene: Gray | null = null;
   private changeCount = 0;
+  private newFrontCount = 0;
+  /** The front that was read, to tell it from another one laid on top of it. */
+  private frontFace: Gray | null = null;
   private lastSharpness = 0;
   private deviceKey = '';
 
@@ -187,6 +194,7 @@ export class App {
     on('restartButton', 'click', () => this.restart());
     on('cancelButton', 'click', () => {
       this.restart();
+      this.auto.reset();
       this.held = true;
       this.render();
     });
@@ -292,6 +300,8 @@ export class App {
     this.capturedScene = null;
     this.capturedSide = null;
     this.changeCount = 0;
+    this.newFrontCount = 0;
+    this.frontFace = null;
     this.auto.reset();
   }
 
@@ -363,7 +373,7 @@ export class App {
     const scene = toGray(grab(this.video, size, WHOLE, rotation, { width: 96, height: 72 }));
     // The card is looked for anywhere in the picture; the frame is the fallback.
     const found = side && !this.calibrating ? findCard(this.video, size, rotation) : null;
-    const shape = found?.side === 'front' ? { width: 150, height: 240 } : { width: 240, height: 150 };
+    const shape = found?.side === 'front' ? FRONT_LOOK : { width: 240, height: 150 };
     const small = found
       ? grabTilted(this.video, size, found.card, rotation, shape)
       : grab(this.video, size, guide, rotation, { maxSide: 240 });
@@ -399,6 +409,28 @@ export class App {
       else if (seen !== side) problem = 'wrongSide';
       else if (!steady) problem = 'motion';
       else problem = this.inspectText(side, grab(this.video, size, guide, rotation, { maxSide: 900 }), this.config.windows, true);
+    }
+
+    // A back carries no name. So a front seen before the back was read may be the next student's,
+    // if the scene has changed or its print differs: nothing from the earlier front is kept.
+    const awaitingBack = !this.draft.hasBack && (this.draft.hasFront || this.reading === this.draft.id);
+    const front = found
+      ? found.side === 'front'
+      : side === 'back' ? problem === 'wrongSide' : side === 'front' && classifySide(brighten(small)) === 'front';
+    let another = false;
+    if (awaitingBack && front && steady) {
+      const differs = found && this.frontFace ? differentFace(faceOf(small), this.frontFace) : null;
+      // Once staff have typed, a card that was only moved must not wipe it: the print decides.
+      const typed = this.draft.edits.name + this.draft.edits.program > 0;
+      another = typed ? differs ?? this.auto.isArmed : this.auto.isArmed || differs === true;
+    }
+    this.newFrontCount = another ? this.newFrontCount + 1 : 0;
+    if (this.newFrontCount >= NEW_FRONT_TICKS) {
+      this.newFrontCount = 0;
+      this.restart();
+      this.auto.reset();
+      this.say(T.newFront, 'warn');
+      return;
     }
 
     if (this.calibrating) {
@@ -495,6 +527,9 @@ export class App {
     let card = own
       ? grabTilted(this.video, this.camera.size, own.card, this.config.rotation)
       : grab(this.video, this.camera.size, guide, this.config.rotation);
+    if (side === 'front') {
+      this.frontFace = own ? faceOf(grabTilted(this.video, this.camera.size, own.card, this.config.rotation, FRONT_LOOK)) : null;
+    }
     this.capturedSide = side;
     this.capturedFound = found !== null;
     this.capturedScene = toGray(
@@ -586,6 +621,8 @@ export class App {
       this.say(T.autoSave.checkFields, 'warn');
       return;
     }
+    // A name or programme still being typed is not finished.
+    if (document.activeElement === this.inputs.name || document.activeElement === this.inputs.program) return;
     // Signing in needs a click, so a signed-out station waits for the button.
     if (!this.adapter.signedIn) {
       this.say(T.autoSave.signIn, 'warn');

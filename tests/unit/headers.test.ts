@@ -14,6 +14,12 @@ describe('security headers', () => {
     expect(hosted).toEqual(json);
   });
 
+  it('are the same on Vercel', () => {
+    const vercel = JSON.parse(read('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+    const all = vercel.headers.find((rule) => rule.source === '/(.*)')!;
+    expect(Object.fromEntries(all.headers.map((h) => [h.key, h.value]))).toEqual(json);
+  });
+
   it('keep the page on HTTPS, framed by nobody, and talking only to Google and itself', () => {
     expect(json['Strict-Transport-Security']).toMatch(/max-age=\d{7,}/);
     const csp = json['Content-Security-Policy']!;

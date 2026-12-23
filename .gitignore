@@ -8,3 +8,4 @@ playwright-report/
 dist-e2e/
 dist-e2egoogle/
 .omc/
+.vercel/

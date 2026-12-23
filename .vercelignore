@@ -1,0 +1,10 @@
+# Settings are set in the Vercel project; no .env file is uploaded.
+.env*
+.omc
+node_modules
+dist
+dist-e2e
+dist-e2egoogle
+public/ocr
+test-results
+playwright-report

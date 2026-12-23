@@ -83,3 +83,108 @@ test('a marked name stops it until staff look', async ({ page }) => {
   expect(await rows(page)).toHaveLength(0);
   await expect(page.locator('#notice')).toContainText('შესამოწმებელია');
 });
+
+/** Waits long enough for a steady card to be noticed by the live checks. */
+const settle = (page: Page) => page.waitForTimeout(1500);
+
+test('a new front shown before the back starts a new record, so two students are never mixed', async ({ page }) => {
+  test.slow();
+  await withAutoSave(page);
+  await startCamera(page);
+  await page.locator('#autoToggle').check();
+  await show(page, 'match', 'front');
+  await expect(page.locator('#stepBack')).toHaveClass(/current/, { timeout: 90_000 });
+  await idle(page);
+
+  // The first student leaves without their back being read; the next one puts down a front.
+  await page.evaluate(() => window.__sim.clear());
+  await settle(page);
+  await show(page, 's01', 'front');
+  await expect(page.locator('#nameInput')).toHaveValue('ანა გელაშვილი', { timeout: 90_000 });
+  await expect(page.locator('#stepBack')).toHaveClass(/current/);
+  await idle(page);
+
+  await show(page, 's01', 'back');
+  await expect.poll(async () => (await rows(page)).length, { timeout: 90_000 }).toBe(1);
+  expect((await rows(page))[0]).toMatchObject({ name: 'ანა გელაშვილი', left: '0000817303', right: '012,30871' });
+});
+
+test('a second card laid straight on top of the first starts a new record', async ({ page }) => {
+  test.slow();
+  await withAutoSave(page);
+  await startCamera(page);
+  await page.locator('#autoToggle').check();
+  await show(page, 'match', 'front');
+  await expect(page.locator('#stepBack')).toHaveClass(/current/, { timeout: 90_000 });
+  await idle(page);
+  await settle(page);
+
+  // No empty desk in between.
+  await show(page, 's01', 'front');
+  await expect(page.locator('#nameInput')).toHaveValue('ანა გელაშვილი', { timeout: 90_000 });
+});
+
+test('the same front moved a little before it is turned over saves one record, the right one', async ({ page }) => {
+  test.slow();
+  await withAutoSave(page);
+  await startCamera(page);
+  await page.locator('#autoToggle').check();
+  await show(page, 'match', 'front');
+  await expect(page.locator('#stepBack')).toHaveClass(/current/, { timeout: 90_000 });
+  await idle(page);
+  await show(page, 'match', 'front', { dx: 0.05, dy: 0.02 });
+  await settle(page);
+  await expect(page.locator('#stepBack')).toHaveClass(/current/, { timeout: 90_000 });
+  await idle(page);
+  await show(page, 'match', 'back');
+  await expect.poll(async () => (await rows(page)).length, { timeout: 90_000 }).toBe(1);
+  expect((await rows(page))[0]).toMatchObject({ name: 'ნინო ბერიძე', left: MATCHING[0], right: MATCHING[1] });
+});
+
+test('a card moved while staff correct the name keeps what they typed', async ({ page }) => {
+  await open(page);
+  await startCamera(page);
+  await show(page, 'match', 'front');
+  await capture(page);
+  await page.locator('#nameInput').fill('შესწორებული სახელი');
+  await page.evaluate(() => window.__sim.clear());
+  await settle(page);
+  await show(page, 'match', 'front', { dx: 0.05 });
+  await page.waitForTimeout(3000);
+  await expect(page.locator('#nameInput')).toHaveValue('შესწორებული სახელი');
+});
+
+test('another student\'s front clears a name typed for the one before', async ({ page }) => {
+  await open(page);
+  await startCamera(page);
+  await show(page, 'match', 'front');
+  await capture(page);
+  await page.locator('#nameInput').fill('შესწორებული სახელი');
+  await show(page, 's01', 'front');
+  await expect(page.locator('#nameInput')).toHaveValue('', { timeout: 30_000 });
+  await expect(page.locator('#stepFront')).toHaveClass(/current/);
+});
+
+test('a new front swapped in while the first is still being read is not missed', async ({ page }) => {
+  await withAutoSave(page);
+  await startCamera(page);
+  await page.locator('#autoToggle').uncheck();
+  await show(page, 'match', 'front');
+  await page.locator('#captureButton').click();
+  await page.evaluate(() => window.__sim.clear());
+  await page.waitForTimeout(1500);
+  await show(page, 's01', 'front');
+  await page.waitForTimeout(1500);
+  await idle(page);
+  // Whatever was read from the first card must not be left waiting for the second card's back.
+  await expect(page.locator('#stepFront')).toHaveClass(/current/);
+  await expect(page.locator('#nameInput')).toHaveValue('');
+});
+
+test('a name still being typed is not saved', async ({ page }) => {
+  await withAutoSave(page);
+  await fillRecord(page, 'საცდელი ერთი', 'საცდელი პროგრამა', ...MATCHING);
+  await page.locator('#nameInput').fill('ნი');
+  await page.waitForTimeout(2000);
+  expect(await rows(page)).toHaveLength(0);
+});
